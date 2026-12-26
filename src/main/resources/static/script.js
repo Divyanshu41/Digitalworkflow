@@ -138,38 +138,146 @@
     };
 
     // REGISTER
-    const setupRegisterOnly = () => {
-        const form = document.getElementById('registerForm');
-        const success = document.getElementById('registerSuccess');
-        const errorBox = document.getElementById('registerError');
+    
+const setupRegisterOnly = () => {
+    const form = document.getElementById('registerForm');
+    const success = document.getElementById('registerSuccess');
+    const errorBox = document.getElementById('registerError');
 
-        form?.addEventListener('submit', async event => {
-            event.preventDefault();
+    const firstName = document.getElementById('firstName');
+    const lastName = document.getElementById('lastName');
+    const email = document.getElementById('registerEmail');
+    const password = document.getElementById('registerPassword');
+    const confirmPassword = document.getElementById('confirmPassword');
+
+    const togglePassword = document.getElementById('togglePassword');
+    const registerButton = document.getElementById('registerButton');
+
+    // Find the terms checkbox
+    const terms = document.querySelector(
+        '#terms, #acceptTerms, #termsAccepted'
+    );
+
+    if (!form) return;
+
+    // Show / Hide password
+    togglePassword?.addEventListener('click', () => {
+        const isPassword = password.type === 'password';
+
+        password.type = isPassword ? 'text' : 'password';
+        togglePassword.textContent = isPassword ? 'Hide' : 'Show';
+    });
+
+    // Clear messages while editing
+    form.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', () => {
             success.hidden = true;
             errorBox.hidden = true;
-
-            const payload = {
-                firstName: document.getElementById('firstName').value.trim(),
-                lastName: document.getElementById('lastName').value.trim(),
-                email: document.getElementById('registerEmail').value.trim(),
-                password: document.getElementById('registerPassword').value
-            };
-
-            try {
-                const response = await publicApi('/auth/register', {
-                    method: 'POST',
-                    body: JSON.stringify(payload)
-                });
-                form.reset();
-                success.textContent =
-                    response?.message || 'Registration successful. Please login.';
-                success.hidden = false;
-            } catch (error) {
-                errorBox.textContent = error.message || 'Registration failed';
-                errorBox.hidden = false;
-            }
         });
-    };
+    });
+
+    // Registration
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        success.hidden = true;
+        errorBox.hidden = true;
+
+        const first = firstName.value.trim();
+        const last = lastName.value.trim();
+        const userEmail = email.value.trim();
+        const userPassword = password.value;
+        const confirm = confirmPassword?.value;
+
+        // First name validation
+        if (!first) {
+            errorBox.textContent = 'Please enter your first name.';
+            errorBox.hidden = false;
+            firstName.focus();
+            return;
+        }
+
+        // Email validation
+        if (!email.validity.valid) {
+            errorBox.textContent = 'Please enter a valid email address.';
+            errorBox.hidden = false;
+            email.focus();
+            return;
+        }
+
+        // Password validation
+        if (userPassword.length < 8) {
+            errorBox.textContent =
+                'Password must contain at least 8 characters.';
+            errorBox.hidden = false;
+            password.focus();
+            return;
+        }
+
+        // Confirm password validation
+        if (confirmPassword && userPassword !== confirm) {
+            errorBox.textContent = 'Passwords do not match.';
+            errorBox.hidden = false;
+            confirmPassword.focus();
+            return;
+        }
+
+        // Terms validation
+        if (terms && !terms.checked) {
+            errorBox.textContent =
+                'Please accept the Terms and Conditions.';
+            errorBox.hidden = false;
+            terms.focus();
+            return;
+        }
+
+        const payload = {
+            firstName: first,
+            lastName: last,
+            email: userEmail,
+            password: userPassword
+        };
+
+        try {
+            if (registerButton) {
+                registerButton.disabled = true;
+                registerButton.textContent = 'Creating Account...';
+            }
+
+            const response = await publicApi('/auth/register', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            form.reset();
+
+            if (togglePassword) {
+                togglePassword.textContent = 'Show';
+            }
+
+            password.type = 'password';
+
+            success.textContent =
+                response?.message ||
+                'Registration successful. Please login.';
+
+            success.hidden = false;
+
+        } catch (error) {
+            errorBox.textContent =
+                error.message || 'Registration failed. Please try again.';
+
+            errorBox.hidden = false;
+
+        } finally {
+            if (registerButton) {
+                registerButton.disabled = false;
+                registerButton.textContent = 'Create Account';
+            }
+        }
+    });
+};
+
 
     // APPROVER ACTIONS
     const createActionCell = (request, refresh) => {
